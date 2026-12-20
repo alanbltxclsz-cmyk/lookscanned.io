@@ -35,6 +35,7 @@
 </template>
 
 <script lang="ts" setup>
+import { onMounted, watch } from 'vue'
 import { NCard, NSpace, NCollapse, NCollapseItem, NIcon } from 'naive-ui'
 import { AreaCustom } from '@vicons/carbon'
 import { ChevronDown12Regular } from '@vicons/fluent'
@@ -65,4 +66,28 @@ const emit = defineEmits<{
 }>()
 
 const config = useVModel(props, 'config', emit)
+
+const STORAGE_KEY = 'lookscanned_custom_config'
+
+// 页面打开时：读取上次保存的所有参数并合并进去
+onMounted(() => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      config.value = { ...config.value, ...parsed }
+    }
+  } catch {}
+})
+
+// 任意滑块/开关变动时：自动把整份配置存进浏览器本地
+watch(
+  config,
+  (newVal) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newVal))
+    } catch {}
+  },
+  { deep: true }
+)
 </script>
