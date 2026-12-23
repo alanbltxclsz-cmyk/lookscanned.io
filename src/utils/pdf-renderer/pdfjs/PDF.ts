@@ -1,4 +1,4 @@
-import type { PDFDocumentProxy } from 'pdfjs-dist/types/src/pdf'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist/types/src/pdf'
 import { standardFontDataFactory } from './standardFontDataFactory'
 
 export interface PDFPageInfo {
@@ -23,6 +23,7 @@ export interface PDFRenderer {
 export class PDF implements PDFRenderer {
   private readonly pdf: File
 
+  private task?: PDFDocumentLoadingTask
   private pdfDocument?: PDFDocumentProxy
   private readonly initPromise: Promise<void>
   private readonly pagePromises: Map<string, Promise<PDFPageInfo>> = new Map()
@@ -34,12 +35,17 @@ export class PDF implements PDFRenderer {
 
   async init() {
     const { getDocument } = await import('./getDocument')
-    const url = URL.createObjectURL(this.pdf)
-    const pdfDocument = await getDocument({
-      url: url,
+    this.task = getDocument({
+      data: await this.pdf.arrayBuffer(),
+      isEvalSupported: false,
       StandardFontDataFactory: standardFontDataFactory
-    }).promise
-    this.pdfDocument = pdfDocument
+    })
+    this.pdfDocument = await this.task.promise
+  }
+
+  destroy() {
+    this.pagePromises.clear()
+    void this.task?.destroy()
   }
 
   private async getDocument(): Promise<PDFDocumentProxy> {

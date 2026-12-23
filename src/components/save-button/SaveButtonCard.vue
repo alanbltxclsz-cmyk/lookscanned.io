@@ -5,7 +5,7 @@
     :style="{ '--progress': (progress ?? 0) * 100 + '%' }"
   >
     <n-space justify="space-around" size="large">
-      <n-button text @click="download" v-if="pdf">
+      <n-button text @click="download" :disabled="disabled" v-if="pdf">
         <template #icon>
           <n-icon>
             <DocumentDownload />
@@ -13,7 +13,7 @@
         </template>
         {{ t('actions.downloadScannedPDF') }}
       </n-button>
-      <n-button text @click="emit('generate')" :disabled="saving" v-else>
+      <n-button text @click="emit('generate')" :disabled="saving || disabled" v-else>
         <template #icon>
           <n-icon>
             <AdfScannerOutlined />
@@ -37,6 +37,7 @@ const { t } = useI18n()
 
 const props = defineProps<{
   progress?: number
+  disabled?: boolean
   saving?: boolean
   pdf?: File
 }>()

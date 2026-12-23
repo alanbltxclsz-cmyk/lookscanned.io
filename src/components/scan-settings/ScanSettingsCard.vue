@@ -75,9 +75,14 @@ onMounted(() => {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved) {
       const parsed = JSON.parse(saved)
-      config.value = { ...config.value, ...parsed }
+      // 旧版滑块的上限是 2，Canvas 的 sepia 效果在 1 已饱和。
+      const restored = { ...config.value, ...parsed }
+      restored.yellowish = Math.max(0, Math.min(1, Number(restored.yellowish) || 0))
+      config.value = restored
     }
-  } catch {}
+  } catch {
+    // 本地存储不可用或旧配置损坏时，保留默认参数。
+  }
 })
 
 // 任意滑块/开关变动时：自动把整份配置存进浏览器本地
@@ -86,7 +91,9 @@ watch(
   (newVal) => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newVal))
-    } catch {}
+    } catch {
+      // 浏览器禁止存储时，当前页面仍可使用这些设置。
+    }
   },
   { deep: true }
 )

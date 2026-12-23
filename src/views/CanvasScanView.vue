@@ -6,12 +6,13 @@
     <n-grid x-gap="25" y-gap="25" :cols="12" item-responsive responsive="screen">
       <n-grid-item span="12 s:5 m:4 l:3">
         <n-space vertical>
-          <PDFUpload @update:pdf="pdf = $event" />
+          <PDFUpload :disabled="saving" @update:pdf="selectPDF" />
           <PDFInfo :pdf="pdf" v-if="pdf" />
 
           <ScanSettingsCard v-model:config="config" />
 
           <SaveButtonCard
+            :disabled="loading || !pdf"
             @generate="generate"
             :progress="progress"
             :saving="saving"
@@ -37,11 +38,10 @@ import { type ScanConfig, defaultConfig, CanvasScanner } from '@/utils/scan-rend
 import ScanSettingsCard from '@/components/scan-settings/ScanSettingsCard.vue'
 import PDFUpload from '@/components/pdf-upload/PDFUpload.vue'
 import { ref, computed, watch } from 'vue'
-import PDFURL from '@/assets/examples/pdfs/test.pdf'
+import { usePDFInput } from '@/composables/usePDFInput'
 import BackToIndex from '@/components/buttons/BackToIndex.vue'
 import { useHead } from '@unhead/vue'
 import { useI18n } from 'vue-i18n'
-import { PDF } from '@/utils/pdf-renderer/pdfjs'
 import PreviewCompare from '@/components/page-preview/PreviewCompare.vue'
 import SaveButtonCard from '@/components/save-button/SaveButtonCard.vue'
 import { useSaveScannedPDF } from '@/composables/save-scanned-pdf'
@@ -57,26 +57,8 @@ useHead({
   meta: [{ name: 'description', content: t('base.description') }]
 })
 
-const pdf = ref<File | undefined>(undefined)
-
-const initExamplePDF = async () => {
-  const response = await fetch(PDFURL)
-  const blob = await response.blob()
-  const file = new File([blob], 'example.pdf')
-  if (!pdf.value) {
-    pdf.value = file
-  }
-}
-
-initExamplePDF()
-
+const { pdf, pdfRenderer, selectPDF, loading } = usePDFInput()
 const config = ref<ScanConfig>(defaultConfig)
-const pdfRenderer = computed(() => {
-  if (!pdf.value) return
-
-  return new PDF(pdf.value)
-})
-
 const scanRenderer = ref(new ScanCacher(new CanvasScanner(config.value)))
 watch(
   config,
