@@ -69,11 +69,13 @@ const config = useVModel(props, 'config', emit)
 
 const STORAGE_KEY = 'lookscanned_custom_config'
 
-// 两个角度只在本次打开期间有效，旧版本保存的角度也不再恢复。
-function withoutRotation(settings: Partial<ScanConfig>) {
+// 角度、模糊和噪点每次打开时归零。
+function persistentSettings(settings: Partial<ScanConfig>) {
   const copy = { ...settings }
   delete copy.rotate
   delete copy.rotate_var
+  delete copy.blur
+  delete copy.noise
   return copy
 }
 
@@ -81,7 +83,7 @@ onMounted(() => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved) {
-      const parsed = withoutRotation(JSON.parse(saved))
+      const parsed = persistentSettings(JSON.parse(saved))
       // 旧版滑块的上限是 2，Canvas 的 sepia 效果在 1 已饱和。
       const restored = { ...config.value, ...parsed }
       restored.yellowish = Math.max(0, Math.min(1, Number(restored.yellowish) || 0))
@@ -96,7 +98,7 @@ watch(
   config,
   (newVal) => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(withoutRotation(newVal)))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(persistentSettings(newVal)))
     } catch {
       // 浏览器禁止存储时，当前页面仍可使用这些设置。
     }

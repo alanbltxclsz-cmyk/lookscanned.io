@@ -12,7 +12,7 @@ export function usePDFInput() {
   let request = 0
 
   // Validate before replacing a working preview. Only the latest selection may win.
-  async function selectPDF(file: File) {
+  async function selectPDF(file: File, silent = false) {
     const id = ++request
     loading.value = true
     const renderer = new PDF(file)
@@ -21,14 +21,33 @@ export function usePDFInput() {
       if (id !== request) return
       current.value?.renderer.destroy()
       current.value = { file, renderer }
+      return true
     } catch {
-      if (id === request) message.error(t('settings.pdfInvalid'))
+      if (!silent && id === request) message.error(t('settings.pdfInvalid'))
     } finally {
       if (current.value?.renderer !== renderer) renderer.destroy()
       if (id === request) loading.value = false
     }
   }
 
+  const batch = shallowRef<File[]>([])
+  const importing = ref(false)
+  async function selectFiles(files: File[]) {
+    importing.value = true
+    try {
+      if (files.length === 1) {
+        if (await selectPDF(files[0])) batch.value = []
+        return
+      }
+      batch.value = files
+      for (const f of files) {
+        if (await selectPDF(f, true)) return
+      }
+      message.warning(t('settings.pdfInvalid'))
+    } finally {
+      importing.value = false
+    }
+  }
   async function loadExample() {
     try {
       const response = await fetch(PDFURL)
@@ -50,6 +69,8 @@ export function usePDFInput() {
     pdf: computed(() => current.value?.file),
     pdfRenderer: computed(() => current.value?.renderer),
     selectPDF,
-    loading
+    selectFiles,
+    batch,
+    loading: computed(() => loading.value || importing.value)
   }
 }

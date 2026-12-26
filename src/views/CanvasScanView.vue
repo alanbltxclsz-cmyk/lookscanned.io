@@ -6,12 +6,15 @@
     <n-grid x-gap="25" y-gap="25" :cols="12" item-responsive responsive="screen">
       <n-grid-item span="12 s:5 m:4 l:3">
         <n-space vertical>
-          <PDFUpload :disabled="saving" @update:pdf="selectPDF" />
-          <PDFInfo :pdf="pdf" v-if="pdf" />
+          <PDFUpload :disabled="saving || batchBusy || loading" @select="selectFiles" />
+          <PDFInfo :pdf="pdf" v-if="pdf && (!batch.length || batch.includes(pdf))" />
 
-          <ScanSettingsCard v-model:config="config" />
+          <div :inert="batchBusy || saving ? true : undefined">
+            <ScanSettingsCard v-model:config="config" />
+          </div>
 
           <SaveButtonCard
+            v-if="!batch.length"
             :disabled="loading || !pdf"
             @generate="generate"
             :progress="progress"
@@ -21,7 +24,19 @@
         </n-space>
       </n-grid-item>
       <n-grid-item span="12 s:7 m:8 l:9">
+        <BatchPanel
+          v-if="batch.length"
+          :files="batch"
+          :current="pdf"
+          :loading="loading"
+          :scanner="batchScanner"
+          :scale="scale"
+          @preview="selectPDF"
+          @close="batch = []"
+          @busy="batchBusy = $event"
+        />
         <PreviewCompare
+          v-if="!batch.length || (pdf && batch.includes(pdf))"
           :pdfRenderer="pdfRenderer"
           :scanRenderer="scanRenderer"
           :scale="config.scale"
@@ -36,6 +51,7 @@ import { NGrid, NGridItem, NSpace } from 'naive-ui'
 import MainContainer from '@/components/MainContainer.vue'
 import { type ScanConfig, defaultConfig, CanvasScanner } from '@/utils/scan-renderer/canvas-scan'
 import ScanSettingsCard from '@/components/scan-settings/ScanSettingsCard.vue'
+import BatchPanel from '@/components/pdf-upload/BatchPanel.vue'
 import PDFUpload from '@/components/pdf-upload/PDFUpload.vue'
 import { ref, computed, watch } from 'vue'
 import { usePDFInput } from '@/composables/usePDFInput'
@@ -57,8 +73,10 @@ useHead({
   meta: [{ name: 'description', content: t('base.description') }]
 })
 
-const { pdf, pdfRenderer, selectPDF, loading } = usePDFInput()
+const { pdf, pdfRenderer, selectPDF, selectFiles, batch, loading } = usePDFInput()
 const config = ref<ScanConfig>({ ...defaultConfig })
+const batchBusy = ref(false)
+const batchScanner = computed(() => new CanvasScanner({ ...config.value }))
 const scanRenderer = ref(new ScanCacher(new CanvasScanner(config.value)))
 watch(
   config,

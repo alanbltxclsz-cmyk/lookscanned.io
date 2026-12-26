@@ -35,6 +35,9 @@ dependencies:
   browser-fs-access:
     specifier: ^0.35.0
     version: 0.35.0
+  fflate:
+    specifier: 0.4.8
+    version: 0.4.8
   filesize:
     specifier: ^10.1.0
     version: 10.1.0

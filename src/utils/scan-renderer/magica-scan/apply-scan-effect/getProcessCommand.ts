@@ -30,11 +30,9 @@ export function getProcessCommand(
     args.push(`-blur 0x${blur.toFixed(2)}`)
   }
 
-  if (thresholdFunc(noise)) {
-    args.push(`-attenuate ${noise.toFixed(2)}`)
+  if (noise > 0) {
+    args.push(`-attenuate ${noise.toFixed(2)} +noise Gaussian`)
   }
-
-  args.push(`+noise Gaussian`)
 
   // map brightness and contrast from css filter to -100 to 100
   const brightness_ = (brightness - 1) * 100
