@@ -58,7 +58,7 @@ useHead({
 })
 
 const { pdf, pdfRenderer, selectPDF, loading } = usePDFInput()
-const config = ref<ScanConfig>(defaultConfig)
+const config = ref<ScanConfig>({ ...defaultConfig })
 const scanRenderer = ref(new ScanCacher(new MagicaScanner(config.value)))
 watch(
   config,

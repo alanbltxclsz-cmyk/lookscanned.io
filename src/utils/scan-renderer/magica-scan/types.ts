@@ -15,8 +15,8 @@ export interface ScanConfig {
 }
 
 export const defaultConfig: ScanConfig = {
-  rotate: 1,
-  rotate_var: 0.5,
+  rotate: 0,
+  rotate_var: 0,
   colorspace: 'gray',
   blur: 0.5,
   noise: 0.25,
